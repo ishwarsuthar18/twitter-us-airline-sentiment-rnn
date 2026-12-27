@@ -1,32 +1,25 @@
-# ✈️ Twitter Airline Sentiment Analysis using Simple RNN
+# ✈️ Twitter Airline Sentiment Analysis
 
-A deep learning-based Natural Language Processing (NLP) project that
-classifies airline-related tweets into three sentiment categories:
+Classify airline tweets as **negative**, **neutral**, or **positive** with a Simple RNN trained on the Twitter US Airline Sentiment Dataset.
 
-- 🔴 Negative
-- 🟡 Neutral
-- 🟢 Positive
+## Run the Streamlit app
 
-The project uses the **Twitter US Airline Sentiment Dataset** and a
-**Simple Recurrent Neural Network (RNN)** with an Embedding Layer.
+Use Python 3.11 with the project's TensorFlow 2.15 dependency. From the repository root, run these commands in an activated virtual environment.
 
----
+```sh
+python -m pip install -r requirements.txt
+python -m nltk.downloader stopwords wordnet
+python -m streamlit run app.py
+```
 
-## 📌 Project Overview
+Paste a tweet or select an example, then choose **Analyze sentiment**. The app displays the predicted label and all three class scores. It uses the model and tokenizer in `saved_models/`, so you can run it without training.
 
-Social media platforms contain a large amount of user feedback.
-Understanding the sentiment behind this feedback can help companies
-identify customer satisfaction, complaints, and overall public opinion.
+For terminal predictions, run `python -m src.predict`.
 
-This project builds an end-to-end sentiment analysis pipeline that takes
-a raw tweet and predicts whether the sentiment is:
+## Model and evaluation
 
-```text
-Negative
-Neutral
-Positive
+The pipeline cleans and lemmatizes the text, converts it to token IDs, and pads or truncates the sequence to 40 tokens. An embedding layer feeds a Simple RNN, followed by a dense layer with a three-class softmax.
 
+The saved [classification report](outputs/classification_report.txt) records 74% accuracy on 2,887 examples and an F1 score of 0.53 for the neutral class. The training script also uses that split for validation, so these figures describe performance on the validation split.
 
-
-
-###pipeline--- raw->text cleaning->tokenisation->sequance conversation ->padding->embedding layer->simple rnn->dense layer->softmax-> sentiment prediction
+See the [confusion matrix](outputs/confusion_matrix.png) for the breakdown by class.

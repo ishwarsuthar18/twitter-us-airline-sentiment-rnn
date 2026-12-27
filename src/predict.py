@@ -1,98 +1,70 @@
 import pickle
-import re
-import string
+from pathlib import Path
 
-import nltk
-import tensorflow as tf
-from nltk.corpus import stopwords
-from nltk.stem import WordNetLemmatizer
-from tensorflow.keras.preprocessing.sequence import pad_sequences
+if __package__:
+    from .preprocessing.clean import clean_text, language_resources
+else:
+    from preprocessing.clean import clean_text, language_resources
 
-# Configuration
-
-MODEL_PATH = "saved_models/rnn_model.keras"
-TOKENIZER_PATH = "saved_models/tokenizer.pkl"
-
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = ROOT / "saved_models" / "rnn_model.keras"
+TOKENIZER_PATH = ROOT / "saved_models" / "tokenizer.pkl"
 MAX_LENGTH = 40
-
-# NLTK Resources
-
-nltk.download("stopwords", quiet=True)
-nltk.download("wordnet", quiet=True)
-
-stop_words = set(stopwords.words("english"))
-lemmatizer = WordNetLemmatizer()
+LABELS = ("Negative", "Neutral", "Positive")
 
 
-# Clean Text
+class UnclassifiableTweet(ValueError):
+    """The tweet contains no usable model tokens."""
 
-def clean_text(text):
 
-    text = text.lower()
-    text = re.sub(r"http\S+|www\S+", "", text)
-    text = re.sub(r"@\w+", "", text)
-    text = text.replace("#", "")
-    text = re.sub(r"\d+", "", text)
-    text = text.translate(
-        str.maketrans("", "", string.punctuation)
-    )
-    text = re.sub(r"\s+", " ", text).strip()
-    words = []
-    for word in text.split():
-        if word not in stop_words:
-            words.append(
-                lemmatizer.lemmatize(word)
-            )
-    return " ".join(words)
+class SentimentPredictor:
+    def __init__(self):
+        from tensorflow.keras.models import load_model
 
-# Load Model
-print("Loading model...")
+        MODEL_PATH.stat()
+        with TOKENIZER_PATH.open("rb") as file:
+            self.tokenizer = pickle.load(file)
+        self.model = load_model(MODEL_PATH, compile=False)
+        language_resources()
 
-model = tf.keras.models.load_model(MODEL_PATH)
-# Load Tokenizer
-print("Loading tokenizer...")
+    def predict(self, text):
+        from tensorflow.keras.preprocessing.sequence import pad_sequences
 
-with open(TOKENIZER_PATH, "rb") as file:
-    tokenizer = pickle.load(file)
+        cleaned = clean_text(text)
+        if not cleaned:
+            raise UnclassifiableTweet("Enter a tweet with words the model can analyze.")
+        sequence, = self.tokenizer.texts_to_sequences([cleaned])
+        unknown_id = self.tokenizer.word_index.get(self.tokenizer.oov_token)
+        if not any(token != unknown_id for token in sequence[:MAX_LENGTH]):
+            raise UnclassifiableTweet("The model did not recognize any words in this tweet.")
+        padded = pad_sequences(
+            [sequence], maxlen=MAX_LENGTH, padding="post", truncating="post"
+        )
+        scores = self.model(padded, training=False).numpy()[0]
+        return dict(zip(LABELS, map(float, scores), strict=True))
 
-# Labels
 
-labels = {
-    0: "Negative 😞",
-    1: "Neutral 😐",
-    2: "Positive 😊"
-}
-# Prediction Loop
-print("\nTweet Sentiment Prediction")
-print("Type 'exit' to quit.\n")
+def main():
+    print("Tweet Sentiment Prediction")
+    print("Type 'exit' to quit.")
+    try:
+        predictor = SentimentPredictor()
+        while True:
+            tweet = input("Enter Tweet: ")
+            if tweet.strip().lower() == "exit":
+                break
+            try:
+                scores = predictor.predict(tweet)
+            except UnclassifiableTweet as error:
+                print(error)
+                continue
+            label = max(scores, key=scores.get)
+            print(f"Prediction: {label} ({scores[label]:.2%})")
+    except (EOFError, KeyboardInterrupt):
+        print("\nGoodbye!")
+    except LookupError:
+        raise SystemExit("Run: python -m nltk.downloader stopwords wordnet")
 
-while True:
 
-    tweet = input("Enter Tweet: ")
-
-    if tweet.lower() == "exit":
-        print("Goodbye!")
-        break
-
-    cleaned = clean_text(tweet)
-
-    sequence = tokenizer.texts_to_sequences([cleaned])
-
-    padded = pad_sequences(
-        sequence,
-        maxlen=MAX_LENGTH,
-        padding="post",
-        truncating="post"
-    )
-
-    prediction = model.predict(
-        padded,
-        verbose=0
-    )
-
-    predicted_class = prediction.argmax(axis=1)[0]
-
-    confidence = prediction[0][predicted_class] * 100
-
-    print("\nPrediction :", labels[predicted_class])
-    print(f"Confidence : {confidence:.2f}%\n")
+if __name__ == "__main__":
+    main()

@@ -4,5 +4,6 @@ matplotlib
 scikit-learn
 nltk
 tensorflow==2.15.0
+streamlit>=1.40,<2
 jupyter
 ipykernel

@@ -2,6 +2,7 @@
 
 # Virtual Environment
 .venv/
+.tools/
 venv/
 env/
 

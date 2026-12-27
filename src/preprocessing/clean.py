@@ -1,19 +1,22 @@
-import pandas as pd
 import re
 import string
+from functools import lru_cache
+
+import nltk
+import pandas as pd
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
-import nltk
 
-# first-time
-nltk.download("stopwords")
-nltk.download("wordnet")
-
-stop_words = set(stopwords.words("english"))
-lemmatizer = WordNetLemmatizer()
+@lru_cache(maxsize=1)
+def language_resources():
+    words = set(stopwords.words("english"))
+    lemmatizer = WordNetLemmatizer()
+    lemmatizer.lemmatize("tweets")
+    return words, lemmatizer
 
 
 def clean_text(text):
+    stop_words, lemmatizer = language_resources()
     # to lowercase
     text = text.lower()
     # Remove URLs
@@ -39,6 +42,8 @@ def clean_text(text):
 
 
 def main():
+    nltk.download("stopwords", quiet=True)
+    nltk.download("wordnet", quiet=True)
     df = pd.read_csv("data/raw/Tweets.csv")
     df = df[["text", "airline_sentiment"]]
     df.dropna(inplace=True)
