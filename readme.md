@@ -2,6 +2,16 @@
 
 Classify airline tweets as **negative**, **neutral**, or **positive** with a Simple RNN trained on the Twitter US Airline Sentiment Dataset.
 
+## Streamlit demo
+
+Choose a sample tweet or enter your own.
+
+![Streamlit app with a sample tweet selector and tweet input](docs/streamlit-input.jpg)
+
+The app shows the predicted sentiment and the scores for all three classes.
+
+![Positive prediction for the helpful crew example with negative, neutral, and positive scores](docs/streamlit-prediction.jpg)
+
 ## Run the Streamlit app
 
 Use Python 3.11 with the project's TensorFlow 2.15 dependency. From the repository root, run these commands in an activated virtual environment.
